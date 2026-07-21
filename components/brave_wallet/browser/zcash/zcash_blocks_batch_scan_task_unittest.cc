@@ -6,18 +6,21 @@
 #include "brave/components/brave_wallet/browser/zcash/zcash_blocks_batch_scan_task.h"
 
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include "base/files/scoped_temp_dir.h"
 #include "base/test/bind.h"
 #include "base/test/mock_callback.h"
+#include "base/test/scoped_feature_list.h"
 #include "base/test/task_environment.h"
 #include "brave/components/brave_wallet/browser/internal/orchard_test_utils.h"
 #include "brave/components/brave_wallet/browser/zcash/zcash_rpc.h"
 #include "brave/components/brave_wallet/browser/zcash/zcash_test_utils.h"
 #include "brave/components/brave_wallet/browser/zcash/zcash_wallet_service.h"
 #include "brave/components/brave_wallet/common/common_utils.h"
+#include "brave/components/brave_wallet/common/features.h"
 #include "brave/components/brave_wallet/common/hex_utils.h"
 #include "testing/gmock/include/gmock/gmock.h"
 #include "testing/gtest/include/gtest/gtest.h"
@@ -85,7 +88,7 @@ class ZCashBlocksBatchScanTest : public testing::Test {
                           ZCashRpc::GetTreeStateCallback callback) {
           // Valid tree state
           auto tree_state = zcash::mojom::TreeState::New(
-              chain_id, block->height, "aabb", 0, "", "");
+              chain_id, block->height, "aabb", 0, "", "", "");
           std::move(callback).Run(std::move(tree_state));
         });
 
@@ -114,7 +117,11 @@ class ZCashBlocksBatchScanTest : public testing::Test {
   }
 
   ZCashActionContext CreateContext() {
-    return ZCashActionContext(zcash_rpc_, {}, sync_state_, account_id_);
+    return CreateContext(account_id_);
+  }
+
+  ZCashActionContext CreateContext(const mojom::AccountIdPtr& account_id) {
+    return ZCashActionContext(zcash_rpc_, {}, sync_state_, account_id);
   }
 
   testing::NiceMock<MockZCashRPC>& zcash_rpc() { return zcash_rpc_; }
@@ -129,7 +136,7 @@ class ZCashBlocksBatchScanTest : public testing::Test {
                        OrchardStorage::Error>>
         result;
     sync_state_.AsyncCall(&OrchardSyncState::GetSpendableNotes)
-        .WithArgs(account_id_.Clone(), OrchardAddrRawPart({}))
+        .WithArgs(OrchardPool::kOrchard, account_id_.Clone(), OrchardAddrRawPart({}))
         .Then(base::BindLambdaForTesting(
             [&](base::expected<
                 std::optional<OrchardSyncState::SpendableNotesBundle>,
@@ -142,6 +149,7 @@ class ZCashBlocksBatchScanTest : public testing::Test {
   CreateMockOrchardBlockScannerProxy() {
     return std::make_unique<MockOrchardBlockScannerProxy>(base::BindRepeating(
         [](OrchardTreeState tree_state,
+           std::optional<OrchardTreeState> ironwood_tree_state,
            std::vector<zcash::mojom::CompactBlockPtr> blocks,
            base::OnceCallback<void(
                base::expected<OrchardBlockScanner::Result,
@@ -154,29 +162,29 @@ class ZCashBlocksBatchScanTest : public testing::Test {
               blocks.back()->height, ToHex(blocks.back()->hash));
           for (const auto& block : blocks) {
             if (block->height == kNu5BlockUpdate + 105) {
-              result.discovered_notes.push_back(
+              result.orchard.discovered_notes.push_back(
                   GenerateMockOrchardNote(account_id, block->height, 1));
             } else if (block->height == kNu5BlockUpdate + 205) {
-              result.discovered_notes.push_back(
+              result.orchard.discovered_notes.push_back(
                   GenerateMockOrchardNote(account_id, block->height, 2));
             } else if (block->height == kNu5BlockUpdate + 305) {
-              result.discovered_notes.push_back(
+              result.orchard.discovered_notes.push_back(
                   GenerateMockOrchardNote(account_id, block->height, 3));
             }
 
             if (block->height == kNu5BlockUpdate + 255) {
-              result.found_spends.push_back(OrchardNoteSpend(
+              result.orchard.found_spends.push_back(OrchardNoteSpend(
                   block->height, {GenerateMockNullifier(account_id, 1)}));
             } else if (block->height == kNu5BlockUpdate + 265) {
-              result.found_spends.push_back(OrchardNoteSpend(
+              result.orchard.found_spends.push_back(OrchardNoteSpend(
                   block->height, {GenerateMockNullifier(account_id, 2)}));
             }
 
             if (block->height == kNu5BlockUpdate + 405) {
-              result.discovered_notes.push_back(
+              result.orchard.discovered_notes.push_back(
                   GenerateMockOrchardNote(account_id, block->height, 4));
             } else if (block->height == kNu5BlockUpdate + 505) {
-              result.discovered_notes.push_back(
+              result.orchard.discovered_notes.push_back(
                   GenerateMockOrchardNote(account_id, block->height, 5));
             }
           }
@@ -200,6 +208,7 @@ TEST_F(ZCashBlocksBatchScanTest, SingleBlockDecoded) {
   auto block_scanner =
       std::make_unique<MockOrchardBlockScannerProxy>(base::BindRepeating(
           [](std::vector<uint32_t>* decoded_blocks, OrchardTreeState tree_state,
+             std::optional<OrchardTreeState> ironwood_tree_state,
              std::vector<zcash::mojom::CompactBlockPtr> blocks,
              base::OnceCallback<void(
                  base::expected<OrchardBlockScanner::Result,
@@ -239,6 +248,7 @@ TEST_F(ZCashBlocksBatchScanTest, AllBlocksDecoded) {
   auto block_scanner =
       std::make_unique<MockOrchardBlockScannerProxy>(base::BindRepeating(
           [](std::vector<uint32_t>* decoded_blocks, OrchardTreeState tree_state,
+             std::optional<OrchardTreeState> ironwood_tree_state,
              std::vector<zcash::mojom::CompactBlockPtr> blocks,
              base::OnceCallback<void(
                  base::expected<OrchardBlockScanner::Result,
@@ -290,8 +300,8 @@ TEST_F(ZCashBlocksBatchScanTest, Scan) {
           [&](base::expected<void, ZCashShieldSyncService::Error> result) {
             EXPECT_TRUE(result.has_value());
             auto value = task.TakeResult();
-            EXPECT_EQ(value.discovered_notes.size(), 4u);
-            EXPECT_EQ(value.found_spends.size(), 2u);
+            EXPECT_EQ(value.orchard.discovered_notes.size(), 4u);
+            EXPECT_EQ(value.orchard.found_spends.size(), 2u);
           });
 
   task.Start();
@@ -327,6 +337,7 @@ TEST_F(ZCashBlocksBatchScanTest, Error_PartialDecoding) {
   auto block_scanner =
       std::make_unique<MockOrchardBlockScannerProxy>(base::BindRepeating(
           [](OrchardTreeState tree_state,
+             std::optional<OrchardTreeState> ironwood_tree_state,
              std::vector<zcash::mojom::CompactBlockPtr> blocks,
              base::OnceCallback<void(
                  base::expected<OrchardBlockScanner::Result,
@@ -339,13 +350,13 @@ TEST_F(ZCashBlocksBatchScanTest, Error_PartialDecoding) {
                 blocks.back()->height, ToHex(blocks.back()->hash));
             for (const auto& block : blocks) {
               if (block->height == kNu5BlockUpdate + 105) {
-                result.discovered_notes.push_back(
+                result.orchard.discovered_notes.push_back(
                     GenerateMockOrchardNote(account_id, block->height, 1));
               } else if (block->height == kNu5BlockUpdate + 205) {
-                result.discovered_notes.push_back(
+                result.orchard.discovered_notes.push_back(
                     GenerateMockOrchardNote(account_id, block->height, 2));
               } else if (block->height == kNu5BlockUpdate + 305) {
-                result.discovered_notes.push_back(
+                result.orchard.discovered_notes.push_back(
                     GenerateMockOrchardNote(account_id, block->height, 3));
               }
 
@@ -431,6 +442,7 @@ TEST_F(ZCashBlocksBatchScanTest, DecodingError) {
   auto block_scanner =
       std::make_unique<MockOrchardBlockScannerProxy>(base::BindRepeating(
           [](OrchardTreeState tree_state,
+             std::optional<OrchardTreeState> ironwood_tree_state,
              std::vector<zcash::mojom::CompactBlockPtr> blocks,
              base::OnceCallback<void(
                  base::expected<OrchardBlockScanner::Result,
@@ -454,6 +466,177 @@ TEST_F(ZCashBlocksBatchScanTest, DecodingError) {
   task.Start();
 
   task_environment().RunUntilIdle();
+}
+
+// Flag ON, but mainnet scan range is still below activation: the scanner
+// must receive std::nullopt for the ironwood tree state.
+TEST_F(ZCashBlocksBatchScanTest, IronwoodInactiveOnMainnet) {
+  base::test::ScopedFeatureList features;
+  features.InitAndEnableFeatureWithParameters(
+      features::kBraveWalletZCashFeature,
+      {{"zcash_shielded_transactions_enabled", "true"},
+       {"zcash_ironwood_enabled", "true"}});
+
+  ZCashActionContext context = CreateContext();  // mainnet
+
+  std::optional<bool> ironwood_present;
+  auto block_scanner =
+      std::make_unique<MockOrchardBlockScannerProxy>(base::BindRepeating(
+          [](std::optional<bool>* out, OrchardTreeState tree_state,
+             std::optional<OrchardTreeState> ironwood_tree_state,
+             std::vector<zcash::mojom::CompactBlockPtr> blocks,
+             base::OnceCallback<void(
+                 base::expected<OrchardBlockScanner::Result,
+                                OrchardBlockScanner::ErrorCode>)> callback) {
+            *out = ironwood_tree_state.has_value();
+            OrchardBlockScanner::Result result = CreateResultForTesting(
+                std::move(tree_state), std::vector<OrchardCommitment>(),
+                blocks.back()->height, ToHex(blocks.back()->hash));
+            std::move(callback).Run(std::move(result));
+          },
+          &ironwood_present));
+
+  base::MockCallback<ZCashBlocksBatchScanTask::ZCashBlocksBatchScanTaskCallback>
+      callback;
+  EXPECT_CALL(callback, Run(testing::_)).Times(1);
+
+  auto task = ZCashBlocksBatchScanTask(
+      context, *block_scanner, {kNu5BlockUpdate + 1, 1}, callback.Get());
+  task.Start();
+  task_environment().RunUntilIdle();
+
+  ASSERT_TRUE(ironwood_present.has_value());
+  EXPECT_FALSE(ironwood_present.value());
+}
+
+// Flag ON and testnet block at/above the activation height: the scanner must
+// receive a populated ironwood tree state.
+TEST_F(ZCashBlocksBatchScanTest, IronwoodActiveOnTestnet) {
+  base::test::ScopedFeatureList features;
+  features.InitAndEnableFeatureWithParameters(
+      features::kBraveWalletZCashFeature,
+      {{"zcash_shielded_transactions_enabled", "true"},
+       {"zcash_ironwood_enabled", "true"}});
+
+  // Default mock caps blocks at kNu5BlockUpdate + 600; serve any height here.
+  ON_CALL(zcash_rpc(), GetCompactBlocks(_, _, _, _))
+      .WillByDefault([](const std::string& chain_id, uint32_t from, uint32_t to,
+                        ZCashRpc::GetCompactBlocksCallback callback) {
+        std::vector<zcash::mojom::CompactBlockPtr> blocks;
+        for (uint32_t i = from; i <= to; i++) {
+          auto chain_metadata = zcash::mojom::ChainMetadata::New();
+          chain_metadata->orchard_commitment_tree_size = 0;
+          chain_metadata->ironwood_commitment_tree_size = 0;
+          blocks.push_back(zcash::mojom::CompactBlock::New(
+              0u, i, std::vector<uint8_t>({0xbb, 0xaa}), std::vector<uint8_t>(),
+              0u, std::vector<uint8_t>(),
+              std::vector<zcash::mojom::CompactTxPtr>(),
+              std::move(chain_metadata)));
+        }
+        std::move(callback).Run(std::move(blocks));
+      });
+
+  auto testnet_account_id = MakeIndexBasedAccountId(
+      mojom::CoinType::ZEC, mojom::KeyringId::kZCashTestnet,
+      mojom::AccountKind::kDerived, 0);
+  ZCashActionContext context = CreateContext(testnet_account_id);
+
+  std::optional<bool> ironwood_present;
+  auto block_scanner =
+      std::make_unique<MockOrchardBlockScannerProxy>(base::BindRepeating(
+          [](std::optional<bool>* out, OrchardTreeState tree_state,
+             std::optional<OrchardTreeState> ironwood_tree_state,
+             std::vector<zcash::mojom::CompactBlockPtr> blocks,
+             base::OnceCallback<void(
+                 base::expected<OrchardBlockScanner::Result,
+                                OrchardBlockScanner::ErrorCode>)> callback) {
+            *out = ironwood_tree_state.has_value();
+            OrchardBlockScanner::Result result = CreateResultForTesting(
+                std::move(tree_state), std::vector<OrchardCommitment>(),
+                blocks.back()->height, ToHex(blocks.back()->hash));
+            std::move(callback).Run(std::move(result));
+          },
+          &ironwood_present));
+
+  base::MockCallback<ZCashBlocksBatchScanTask::ZCashBlocksBatchScanTaskCallback>
+      callback;
+  EXPECT_CALL(callback, Run(testing::_)).Times(1);
+
+  auto task = ZCashBlocksBatchScanTask(
+      context, *block_scanner, {kIronwoodActivationHeightTestnet, 1},
+      callback.Get());
+  task.Start();
+  task_environment().RunUntilIdle();
+
+  ASSERT_TRUE(ironwood_present.has_value());
+  EXPECT_TRUE(ironwood_present.value());
+}
+
+// Flag ON and a scan range straddling the Ironwood activation height: the
+// frontier is pre-activation, so the scanner must receive an empty Ironwood
+// prior tree state (tree_size 0, empty frontier).
+TEST_F(ZCashBlocksBatchScanTest, IronwoodStraddlingBatchEmptyTreeState) {
+  base::test::ScopedFeatureList features;
+  features.InitAndEnableFeatureWithParameters(
+      features::kBraveWalletZCashFeature,
+      {{"zcash_shielded_transactions_enabled", "true"},
+       {"zcash_ironwood_enabled", "true"}});
+
+  // Default mock caps blocks at kNu5BlockUpdate + 600; serve any height here.
+  ON_CALL(zcash_rpc(), GetCompactBlocks(_, _, _, _))
+      .WillByDefault([](const std::string& chain_id, uint32_t from, uint32_t to,
+                        ZCashRpc::GetCompactBlocksCallback callback) {
+        std::vector<zcash::mojom::CompactBlockPtr> blocks;
+        for (uint32_t i = from; i <= to; i++) {
+          auto chain_metadata = zcash::mojom::ChainMetadata::New();
+          chain_metadata->orchard_commitment_tree_size = 0;
+          chain_metadata->ironwood_commitment_tree_size = 0;
+          blocks.push_back(zcash::mojom::CompactBlock::New(
+              0u, i, std::vector<uint8_t>({0xbb, 0xaa}), std::vector<uint8_t>(),
+              0u, std::vector<uint8_t>(),
+              std::vector<zcash::mojom::CompactTxPtr>(),
+              std::move(chain_metadata)));
+        }
+        std::move(callback).Run(std::move(blocks));
+      });
+
+  auto testnet_account_id = MakeIndexBasedAccountId(
+      mojom::CoinType::ZEC, mojom::KeyringId::kZCashTestnet,
+      mojom::AccountKind::kDerived, 0);
+  ZCashActionContext context = CreateContext(testnet_account_id);
+
+  std::optional<OrchardTreeState> captured_ironwood;
+  auto block_scanner =
+      std::make_unique<MockOrchardBlockScannerProxy>(base::BindRepeating(
+          [](std::optional<OrchardTreeState>* out, OrchardTreeState tree_state,
+             std::optional<OrchardTreeState> ironwood_tree_state,
+             std::vector<zcash::mojom::CompactBlockPtr> blocks,
+             base::OnceCallback<void(
+                 base::expected<OrchardBlockScanner::Result,
+                                OrchardBlockScanner::ErrorCode>)> callback) {
+            *out = std::move(ironwood_tree_state);
+            OrchardBlockScanner::Result result = CreateResultForTesting(
+                std::move(tree_state), std::vector<OrchardCommitment>(),
+                blocks.back()->height, ToHex(blocks.back()->hash));
+            std::move(callback).Run(std::move(result));
+          },
+          &captured_ironwood));
+
+  base::MockCallback<ZCashBlocksBatchScanTask::ZCashBlocksBatchScanTaskCallback>
+      callback;
+  EXPECT_CALL(callback, Run(testing::_)).Times(1);
+
+  // Frontier = activation - 2 (pre-activation); last block = activation + 1
+  // (Ironwood decode enabled).
+  auto task = ZCashBlocksBatchScanTask(
+      context, *block_scanner, {kIronwoodActivationHeightTestnet - 1, 3},
+      callback.Get());
+  task.Start();
+  task_environment().RunUntilIdle();
+
+  ASSERT_TRUE(captured_ironwood.has_value());
+  EXPECT_EQ(captured_ironwood->tree_size, 0u);
+  EXPECT_TRUE(captured_ironwood->frontier.empty());
 }
 
 }  // namespace brave_wallet
