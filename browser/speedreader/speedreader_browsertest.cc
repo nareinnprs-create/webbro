@@ -163,7 +163,7 @@ class SpeedReaderBrowserTest : public InProcessBrowserTest {
 
   speedreader::SpeedreaderService* speedreader_service() {
     return speedreader::SpeedreaderServiceFactory::GetForBrowserContext(
-        browser()->profile());
+        browser()->GetProfile());
   }
 
   void NonBlockingDelay(base::TimeDelta delay) {
@@ -266,7 +266,7 @@ class SpeedReaderBrowserTest : public InProcessBrowserTest {
   }
 
   void DisableSpeedreader() {
-    browser()->profile()->GetPrefs()->SetBoolean(
+    browser()->GetProfile()->GetPrefs()->SetBoolean(
         speedreader::kSpeedreaderEnabled, false);
   }
 
@@ -350,7 +350,7 @@ IN_PROC_BROWSER_TEST_F(SpeedReaderBrowserTest, DisableSiteWorks) {
 IN_PROC_BROWSER_TEST_F(SpeedReaderBrowserTest, DISABLED_SmokeTest) {
   // Solana web3.js console warning will interfere with console observer
   brave_wallet::SetDefaultSolanaWallet(
-      browser()->profile()->GetPrefs(),
+      browser()->GetProfile()->GetPrefs(),
       brave_wallet::mojom::DefaultWallet::None);
 
   const std::string kGetContentLength = "document.body.innerHTML.length";
@@ -934,7 +934,7 @@ IN_PROC_BROWSER_TEST_F(SpeedReaderBrowserTest, Toolbar) {
 }
 
 IN_PROC_BROWSER_TEST_F(SpeedReaderBrowserTest, ToolbarLangs) {
-  language::LanguagePrefs language_prefs(browser()->profile()->GetPrefs());
+  language::LanguagePrefs language_prefs(browser()->GetProfile()->GetPrefs());
   language_prefs.SetUserSelectedLanguagesList(
       {"en-US", "ja", "en-CA", "fr-CA"});
 
@@ -1137,7 +1137,7 @@ IN_PROC_BROWSER_TEST_F(SpeedReaderBrowserTest, ToolbarWithRoundedCorners) {
       tab_helper()->PageDistillState()));
 
   const bool rounded_contents =
-      browser()->profile()->GetPrefs()->GetBoolean(kWebViewRoundedCorners);
+      browser()->GetProfile()->GetPrefs()->GetBoolean(kWebViewRoundedCorners);
 
   auto* browser_view = BraveBrowserView::GetBrowserViewForBrowser(browser());
   EXPECT_EQ(browser_view->reader_mode_toolbar()->rounded_corners_.IsEmpty(),
