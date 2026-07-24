@@ -1,10 +1,10 @@
 # Skill-eval harness
 
 A Brave port of chromium's `//agents/testing/` promptfoo harness, retargeted at
-**Claude Code** (our skills use Claude Code-only frontmatter and are not runnable
-under gemini-cli). It's a characterization/regression suite for skills: a fixed
-fixture + fixed task → an expected *structural* outcome, so weakening a skill's
-prose shows up as the agent's output degrading.
+**Claude Code** (our skills use Claude Code-only frontmatter and are not
+runnable under gemini-cli). It's a characterization/regression suite for skills:
+a fixed fixture + fixed task → an expected _structural_ outcome, so weakening a
+skill's prose shows up as the agent's output degrading.
 
 It is **not** a per-PR gate — it spins a real agent and burns tokens. Run it
 path-filtered (when `agents/skills/**` or `agents/testing/**` changes), on a
@@ -61,16 +61,16 @@ whatever auth Claude Code needs for headless runs.
    - runs Claude Code headless in the repo root,
    - harvests the skill's `pr_*/*_results.json` into
      `agents/testing/.last_run/results.json` (deterministic path for asserts).
-3. Asserts (`check_changes.py:check_file_content` + promptfoo `icontains`)
-   check the results *structurally* — e.g. the flagged violation names the rule
-   ID and the offending symbol — not the model's prose.
+3. Asserts (`check_changes.py:check_file_content` + promptfoo `icontains`) check
+   the results _structurally_ — e.g. the flagged violation names the rule ID and
+   the offending symbol — not the model's prose.
 4. A test passes if at least `pass_k_threshold` of `runs_per_test` runs pass.
 
 ## Adding a test (one per best-practice rule)
 
 Drop `<RULE-ID>.promptfoo.yaml` + `<RULE-ID>.prompt.md` + a fixture under
 `agents/prompts/eval/review-prs/`, reusing this provider and asserts. Keep
-asserts name/signature-agnostic: pin the *pattern the skill teaches*, not an
+asserts name/signature-agnostic: pin the _pattern the skill teaches_, not an
 exact result.
 
 ## Open items
