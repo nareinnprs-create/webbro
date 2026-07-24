@@ -309,7 +309,9 @@ import os
     }
   }
 
-  func setDeveloperMode(enabled: Bool) {
+  /// Updates the Developer Mode preference for custom filter lists. When
+  /// enabling on a device owner authentication, will request permissions.
+  private func setDeveloperMode(enabled: Bool) {
     let context = LAContext()
     var error: NSError?
     if enabled {

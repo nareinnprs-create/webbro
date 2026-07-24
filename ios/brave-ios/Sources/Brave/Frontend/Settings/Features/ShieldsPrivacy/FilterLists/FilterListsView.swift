@@ -401,17 +401,6 @@ struct FilterListsView: View {
   }
 }
 
-//#if DEBUG
-//struct FilterListsView_Previews: PreviewProvider {
-//  static var previews: some View {
-//    Group {
-//      FilterListsView()
-//    }
-//    .previewLayout(.sizeThatFits)
-//  }
-//}
-//#endif
-
 extension FilterList {
   fileprivate func satisfies(searchText: String) -> Bool {
     guard !searchText.isEmpty else { return true }
