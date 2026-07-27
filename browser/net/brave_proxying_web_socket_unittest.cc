@@ -16,6 +16,7 @@
 #include "base/run_loop.h"
 #include "base/test/bind.h"
 #include "base/test/task_environment.h"
+#include "base/test/test_future.h"
 #include "brave/browser/net/brave_request_handler.h"
 #include "brave/browser/net/url_context.h"
 #include "chrome/test/base/testing_profile.h"
@@ -148,7 +149,9 @@ TEST_F(BraveProxyingWebSocketTest,
        DelaysConnectionEstablishedUntilResponseHeadersComplete) {
   TestTrustedHeaderClient downstream_header_client;
   TestHandshakeClient downstream_handshake_client;
-  base::RunLoop headers_run_loop;
+  base::test::TestFuture<int, std::optional<std::string>,
+                         std::optional<GURL>>
+      headers_received;
   const net::IPEndPoint remote_endpoint(net::IPAddress::IPv4Localhost(), 443);
   net::SSLInfo ssl_info;
   ssl_info.cert_status = net::CERT_STATUS_IS_EV;
@@ -168,13 +171,7 @@ TEST_F(BraveProxyingWebSocketTest,
 
         proxy_header_client_->OnHeadersReceived(
             "HTTP/1.1 101 Switching Protocols\r\n\r\n", remote_endpoint,
-            ssl_info,
-            base::BindLambdaForTesting(
-                [&](int result, const std::optional<std::string>& headers,
-                    const std::optional<GURL>& url) {
-                  EXPECT_EQ(net::OK, result);
-                  headers_run_loop.Quit();
-                }));
+            ssl_info, headers_received.GetCallback());
       }));
 
   auto proxy_factory = proxy->CreateWebSocketFactory();
@@ -183,7 +180,8 @@ TEST_F(BraveProxyingWebSocketTest,
            /*additional_headers=*/{},
            downstream_handshake_client.CreateRemote(), mojo::NullRemote(),
            downstream_header_client.CreateRemote());
-  headers_run_loop.Run();
+  const auto& [result, headers, redirect_url] = headers_received.Get();
+  EXPECT_EQ(net::OK, result);
 
   EXPECT_TRUE(downstream_header_client.headers_received());
   EXPECT_EQ(remote_endpoint, downstream_header_client.remote_endpoint());
