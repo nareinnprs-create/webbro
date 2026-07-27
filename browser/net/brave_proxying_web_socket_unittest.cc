@@ -193,8 +193,7 @@ TEST_F(BraveProxyingWebSocketTest,
        DelaysConnectionEstablishedUntilResponseHeadersComplete) {
   TestTrustedHeaderClient downstream_header_client;
   TestHandshakeClient downstream_handshake_client;
-  base::test::TestFuture<int, std::optional<std::string>,
-                         std::optional<GURL>>
+  base::test::TestFuture<int, std::optional<std::string>, std::optional<GURL>>
       headers_received;
   const net::IPEndPoint remote_endpoint(net::IPAddress::IPv4Localhost(), 443);
   net::SSLInfo ssl_info;
