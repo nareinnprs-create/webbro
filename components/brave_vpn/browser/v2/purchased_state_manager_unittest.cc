@@ -48,6 +48,7 @@
 #include "components/prefs/testing_pref_service.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/http/http_status_code.h"
+#include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "services/network/public/cpp/weak_wrapper_shared_url_loader_factory.h"
 #include "services/network/test/test_url_loader_factory.h"
 #include "testing/gtest/include/gtest/gtest.h"
@@ -222,7 +223,9 @@ class StateChangeCollector {
 
 class FakeBraveVpnApiClient : public BraveVpnApiClient {
  public:
-  FakeBraveVpnApiClient() : BraveVpnApiClient(nullptr) {}
+  FakeBraveVpnApiClient(
+      scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory)
+      : BraveVpnApiClient(std::move(url_loader_factory)) {}
   ~FakeBraveVpnApiClient() override = default;
 
   void GetSubscriberCredentialV12(SubscriberCredentialCallback callback,
@@ -376,10 +379,11 @@ class PurchasedStateManagerTest : public testing::Test {
  protected:
   base::test::TaskEnvironment task_environment_{
       base::test::TaskEnvironment::TimeSource::MOCK_TIME};
+  network::TestURLLoaderFactory url_loader_factory_;
   TestingPrefServiceSimple local_pref_service_;
   CredentialStore credential_store_{&local_pref_service_};
   StateChangeCollector collector_;
-  FakeBraveVpnApiClient api_client_;
+  FakeBraveVpnApiClient api_client_{url_loader_factory_.GetSafeWeakWrapper()};
   FakeSkusServiceClient skus_client_;
   std::unique_ptr<PurchasedStateManager> manager_;
 };
@@ -754,6 +758,7 @@ TEST_F(PurchasedStateManagerTest, StaleExchangeResponseIsDropped) {
 
   EXPECT_FALSE(manager_->IsPurchased());
   EXPECT_FALSE(credential_store_.HasValidSubscriberCredential());
+  EXPECT_TRUE(credential_store_.HasValidSkusCredential());
   EXPECT_EQ(manager_->GetInfo().state, mojom::PurchasedState::FAILED);
 }
 
@@ -1077,9 +1082,6 @@ class PurchasedStateManagerWithRealSkusServiceTest
     ASSERT_TRUE(base::Time::FromString("2023-01-04", &future_mock_time));
     task_environment_.AdvanceClock(future_mock_time - base::Time::Now());
 
-    shared_url_loader_factory_ =
-        base::MakeRefCounted<network::WeakWrapperSharedURLLoaderFactory>(
-            &url_loader_factory_);
     url_loader_factory_.SetInterceptor(base::BindRepeating(
         &PurchasedStateManagerWithRealSkusServiceTest::Interceptor,
         base::Unretained(this)));
@@ -1177,8 +1179,6 @@ class PurchasedStateManagerWithRealSkusServiceTest
 
  protected:
   base::test::ScopedFeatureList scoped_feature_list_;
-  network::TestURLLoaderFactory url_loader_factory_;
-  scoped_refptr<network::SharedURLLoaderFactory> shared_url_loader_factory_;
   std::unique_ptr<BraveVpnApiClient> real_api_client_;
   std::unique_ptr<skus::SkusServiceImpl> skus_service_;
   std::unique_ptr<SkusServiceClient> real_skus_client_;
@@ -1264,6 +1264,10 @@ TEST_F(PurchasedStateManagerWithRealSkusServiceTest,
   const std::string other_env = OtherEnvironment();
   manager_->Load(OtherDomain());
 
+  // The unstubbed exchange (we stub only the SKUS chain here) fails after the
+  // commit, so a FAILED terminal outcome is expected. However, the commit's
+  // effects outlive the failure: the environment switched and the SKUS
+  // credential is cached.
   WaitForCommitOrTerminalOutcome(2);  // post-commit LOADING + FAILED.
 
   ASSERT_EQ(url_loader_factory_.NumPending(), 0);

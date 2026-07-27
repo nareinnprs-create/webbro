@@ -16,7 +16,6 @@
 #include "brave/components/brave_vpn/browser/v2/api/purchase_endpoints.h"
 #include "net/base/net_errors.h"
 #include "net/http/http_status_code.h"
-#include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/cpp/weak_wrapper_shared_url_loader_factory.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
@@ -34,12 +33,6 @@ constexpr char kTestEnvironment[] = "test-env";
 
 class BraveVpnApiClientTest : public testing::Test {
  public:
-  BraveVpnApiClientTest()
-      : shared_url_loader_factory_(
-            base::MakeRefCounted<network::WeakWrapperSharedURLLoaderFactory>(
-                &url_loader_factory_)),
-        client_(shared_url_loader_factory_) {}
-
   // Fires a client API method and blocks until its callback runs, returning the
   // result the callback was invoked with. Works for any method shaped like
   //   void Method(base::OnceCallback<void(SomeResultType)> callback, args...)
@@ -58,8 +51,7 @@ class BraveVpnApiClientTest : public testing::Test {
  protected:
   base::test::TaskEnvironment task_environment_;
   network::TestURLLoaderFactory url_loader_factory_;
-  scoped_refptr<network::SharedURLLoaderFactory> shared_url_loader_factory_;
-  BraveVpnApiClient client_;
+  BraveVpnApiClient client_{url_loader_factory_.GetSafeWeakWrapper()};
 };
 
 // A transport failure surfaces the net-error description, not an HTTP status.
@@ -80,17 +72,19 @@ TEST_F(BraveVpnApiClientTest, TransportErrorReturnsNetErrorString) {
 // A non-2xx response whose body is not a parseable error falls back to the HTTP
 // status description (the status_code branch of DescribeTransportFailure).
 TEST_F(BraveVpnApiClientTest, HttpErrorWithUnparseableBodyDescribesStatus) {
+  const net::HttpStatusCode kHttpStatus = net::HTTP_INTERNAL_SERVER_ERROR;
   url_loader_factory_.AddResponse(
       endpoints::GetSubscriberCredentialV12::URL().spec(), "not json at all",
-      net::HTTP_INTERNAL_SERVER_ERROR);
+      kHttpStatus);
 
   const auto result =
       CallClientApi(&BraveVpnApiClient::GetSubscriberCredentialV12,
                     kTestSkusCredential, kTestEnvironment);
   ASSERT_FALSE(result.has_value());
   EXPECT_EQ(result.error(),
-            absl::StrFormat("Unexpected HTTP status: %d",
-                            static_cast<int>(net::HTTP_INTERNAL_SERVER_ERROR)));
+            absl::StrFormat("HTTP %d %s: body missing or failed to parse",
+                            static_cast<int>(kHttpStatus),
+                            net::GetHttpReasonPhrase(kHttpStatus)));
 }
 
 // API-specific tests.
