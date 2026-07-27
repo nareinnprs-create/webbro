@@ -12,8 +12,8 @@
 #include <vector>
 
 #include "base/memory/scoped_refptr.h"
-#include "build/build_config.h"
 #include "brave/browser/net/url_context.h"
+#include "build/build_config.h"
 #include "content/public/browser/browser_thread.h"
 #include "net/base/completion_once_callback.h"
 

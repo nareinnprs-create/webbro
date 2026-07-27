@@ -25,10 +25,10 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "net/cert/cert_status_flags.h"
 #include "net/base/ip_address.h"
 #include "net/base/ip_endpoint.h"
 #include "net/base/net_errors.h"
+#include "net/cert/cert_status_flags.h"
 #include "net/http/http_request_headers.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/mojom/network_context.mojom.h"
@@ -180,8 +180,9 @@ TEST_F(BraveProxyingWebSocketTest,
   auto proxy_factory = proxy->CreateWebSocketFactory();
   std::move(proxy_factory)
       .Run(GURL("wss://example.test/socket"),
-           /*additional_headers=*/{}, downstream_handshake_client.CreateRemote(),
-           mojo::NullRemote(), downstream_header_client.CreateRemote());
+           /*additional_headers=*/{},
+           downstream_handshake_client.CreateRemote(), mojo::NullRemote(),
+           downstream_header_client.CreateRemote());
   headers_run_loop.Run();
 
   EXPECT_TRUE(downstream_header_client.headers_received());
