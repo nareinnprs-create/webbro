@@ -49,7 +49,11 @@ class BraveRequestHandler {
   void RunCallbackForRequestIdentifier(uint64_t request_identifier, int rv);
 
 #if defined(UNIT_TEST)
-  void ClearCallbacksForTesting();
+  void ClearCallbacksForTesting() {
+    before_url_request_callbacks_.clear();
+    before_start_transaction_callbacks_.clear();
+    headers_received_callbacks_.clear();
+  }
 #endif
 
  private:
