@@ -457,8 +457,8 @@ std::unique_ptr<brave::BraveRequestInfo> BraveRequestInfo::MakeCTX(
     brave::BraveRequestInfo* old_ctx,
     std::optional<content::ContentBrowserClient::URLLoaderFactoryType>
         url_loader_factory_type,
-    const std::optional<url::Origin>& factory_request_initiator,
-    const std::optional<net::IsolationInfo>& factory_isolation_info) {
+    base::optional_ref<const url::Origin> factory_request_initiator,
+    base::optional_ref<const net::IsolationInfo> factory_isolation_info) {
   auto ctx = std::make_unique<brave::BraveRequestInfo>();
   ctx->set_request_identifier(request_identifier);
   ctx->set_method(request.method);
@@ -469,8 +469,8 @@ std::unique_ptr<brave::BraveRequestInfo> BraveRequestInfo::MakeCTX(
       ShouldUseFactoryURLLoaderContext(*url_loader_factory_type);
   ctx->set_initiator_url(
       request.request_initiator
-          .value_or(use_factory_context
-                        ? factory_request_initiator.value_or(url::Origin())
+          .value_or(use_factory_context && factory_request_initiator
+                        ? *factory_request_initiator
                         : url::Origin())
           .GetURL());
 
