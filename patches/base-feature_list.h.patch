@@ -1,0 +1,16 @@
+diff --git a/base/feature_list.h b/base/feature_list.h
+index b78d8a3cb2cab48e49d3e5cc5f258b6f98d44fac..72232dcc7613c9c6ea8850ab1ca4a3ff915f4070 100644
+--- a/base/feature_list.h
++++ b/base/feature_list.h
+@@ -102,6 +102,11 @@ class BASE_EXPORT FeatureList {
+   FeatureList& operator=(const FeatureList&) = delete;
+   ~FeatureList();
+ 
++  bool IsFeatureOverridden_ChromiumImpl(std::string_view feature_name) const;
++  static std::optional<bool> GetStateIfOverridden_ChromiumImpl(
++      const Feature& feature);
++  static FeatureState GetCompileTimeFeatureState(const Feature& feature);
++
+   // Used by common test fixture classes to prevent abuse of ScopedFeatureList
+   // after multiple threads have started.
+   class BASE_EXPORT ScopedDisallowOverrides {

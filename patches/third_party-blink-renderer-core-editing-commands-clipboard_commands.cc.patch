@@ -1,5 +1,5 @@
 diff --git a/third_party/blink/renderer/core/editing/commands/clipboard_commands.cc b/third_party/blink/renderer/core/editing/commands/clipboard_commands.cc
-index e1fc6d132fb04d9f85941438060bdafb6b529ab2..62d82377aa6287dabb7318d7b1c4dab30dc37751 100644
+index 749fa6a1df8ad13668c2ed6938a1be4a00bde9e6..d380050ca771ed550bd1a84d6605ee2c32ea1b59 100644
 --- a/third_party/blink/renderer/core/editing/commands/clipboard_commands.cc
 +++ b/third_party/blink/renderer/core/editing/commands/clipboard_commands.cc
 @@ -396,6 +396,7 @@ bool ClipboardCommands::ExecuteCopy(LocalFrame& frame,

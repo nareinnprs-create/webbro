@@ -1,8 +1,8 @@
 diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
-index 80e2277cde1d5a8c53d3f941ecb0e8399e99be10..61c15872a735ab912b2d4ea4acfe93046e0760aa 100644
+index 460ac2ebf5d379e99f5c195961661e0131810b71..bf74bb33919d9ad461eb8841c2e8f5887be519b8 100644
 --- a/third_party/blink/renderer/core/dom/document.cc
 +++ b/third_party/blink/renderer/core/dom/document.cc
-@@ -7588,6 +7588,7 @@ KURL Document::CompleteURLWithOverride(
+@@ -7603,6 +7603,7 @@ KURL Document::CompleteURLWithOverride(
    if (result.IsEmpty()) {
      result = Encoding().IsValid() ? KURL(base_url_override, url, Encoding())
                                    : KURL(base_url_override, url);

@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
-index 017a8c3ff755f6e4142567d04740f682c2800b2b..f3e57e5ebec36d109542c8c4a9c6bed8346d70a3 100644
+index 6a0344f72c9efec7863dd7f4b40f09ca8e58e7a5..416c7d20600e2a03fbac36cd5823c2535dc3456d 100644
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
-@@ -1260,6 +1260,7 @@ static_library("ui") {
+@@ -1362,6 +1362,7 @@ static_library("ui") {
      # split out yet.
      "//chrome/browser/webauthn:impl",
    ]
@@ -10,7 +10,7 @@ index 017a8c3ff755f6e4142567d04740f682c2800b2b..f3e57e5ebec36d109542c8c4a9c6bed8
  
    if (enable_vr && is_win) {
      deps += [ "//chrome/browser/vr:vr_base" ]
-@@ -5614,6 +5615,7 @@ group("ui_public_dependencies") {
+@@ -5271,6 +5272,7 @@ group("ui_public_dependencies") {
      "//components/enterprise/buildflags",
      "//components/paint_preview/buildflags",
      "//components/safe_browsing:buildflags",
@@ -18,7 +18,7 @@ index 017a8c3ff755f6e4142567d04740f682c2800b2b..f3e57e5ebec36d109542c8c4a9c6bed8
      "//components/segmentation_platform/public",
      "//components/sync",
      "//components/sync_user_events",
-@@ -5626,6 +5628,7 @@ group("ui_public_dependencies") {
+@@ -5283,6 +5285,7 @@ group("ui_public_dependencies") {
    if (enable_extensions_core) {
      public_deps += [ "//extensions/browser" ]
    }

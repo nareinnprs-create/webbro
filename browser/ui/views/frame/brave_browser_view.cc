@@ -296,13 +296,19 @@ const BraveBrowserView* BraveBrowserView::From(const BrowserView* view) {
   return views::AsViewClass<const BraveBrowserView>(view);
 }
 
+// static
+BraveBrowserView* BraveBrowserView::GetBrowserViewForBrowser(
+    const BrowserWindowInterface* browser) {
+  return From(BrowserView::GetBrowserViewForBrowser(browser));
+}
+
 bool BraveBrowserView::ShouldUseBraveWebViewRoundedCornersForContents(
     const Browser* browser) {
   if (!browser->is_type_normal()) {
     return false;
   }
 
-  if (browser->profile()->GetPrefs()->GetBoolean(kWebViewRoundedCorners)) {
+  if (browser->GetProfile()->GetPrefs()->GetBoolean(kWebViewRoundedCorners)) {
     return true;
   }
 
@@ -846,7 +852,7 @@ void BraveBrowserView::LoadAccelerators() {
   if (base::FeatureList::IsEnabled(commands::features::kBraveCommands)) {
     auto* accelerator_service =
         commands::AcceleratorServiceFactory::GetForContext(
-            browser()->profile());
+            browser()->GetProfile());
     if (accelerator_service) {
       accelerators_observation_.Observe(accelerator_service);
       return;
@@ -902,13 +908,13 @@ void BraveBrowserView::OnWindowClosingConfirmResponse(bool allowed_to_close) {
   closing_confirm_dialog_activated_ = false;
 
   auto* browser = GetBraveBrowser();
-  // Set to Browser instance because Browser instance knows about the result
-  // of any warning handlers or beforeunload handlers.
-  browser->set_confirmed_to_close(allowed_to_close);
+  // Record the user's choice on the window-scoped UnloadController, which
+  // tracks the result of any warning or beforeunload handlers.
+  UnloadController::From(browser)->set_confirmed_to_close(allowed_to_close);
   if (allowed_to_close) {
     // Start close window again as user allowed to close it.
     // Confirm dialog will not be launched for this closing request
-    // as we set BraveBrowser::confirmed_to_closed_window_ to true.
+    // as we set UnloadController::confirmed_to_close_ to true.
     // If user cancels this window closing via additional warnings
     // or beforeunload handler, this dialog will be shown again.
     chrome::CloseWindow(browser);
@@ -917,7 +923,7 @@ void BraveBrowserView::OnWindowClosingConfirmResponse(bool allowed_to_close) {
 
 void BraveBrowserView::ConfirmBrowserCloseWithPendingDownloads(
     int download_count,
-    Browser::DownloadCloseType dialog_type,
+    UnloadController::DownloadCloseType dialog_type,
     base::OnceCallback<void(bool)> callback) {
   // Simulate user response.
   if (g_download_confirm_return_allow_for_testing) {
@@ -1244,7 +1250,7 @@ bool BraveBrowserView::UpdateToolbarSecurityState() {
 
 bool BraveBrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
   if (base::FeatureList::IsEnabled(tabs::kBraveSharedPinnedTabs) &&
-      browser()->profile()->GetPrefs()->GetBoolean(
+      browser()->GetProfile()->GetPrefs()->GetBoolean(
           brave_tabs::kSharedPinnedTab)) {
     if (int command_id; FindCommandIdForAccelerator(accelerator, &command_id) &&
                         command_id == IDC_CLOSE_TAB) {

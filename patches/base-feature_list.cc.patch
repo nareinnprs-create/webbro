@@ -1,0 +1,51 @@
+diff --git a/base/feature_list.cc b/base/feature_list.cc
+index e41b0ac1f7a98a74ab57525dca4a90c3ad135868..10cae38489c4daee145aeab6f9df9c7503492106 100644
+--- a/base/feature_list.cc
++++ b/base/feature_list.cc
+@@ -657,7 +657,7 @@ base::flat_set<std::string> FeatureList::GetFeaturesAssociatedWithTrial(
+   return associated_features;
+ }
+ 
+-bool FeatureList::IsFeatureOverridden(std::string_view feature_name) const {
++bool FeatureList::IsFeatureOverridden_ChromiumImpl(std::string_view feature_name) const {
+   return GetOverrideEntryByFeatureName(feature_name);
+ }
+ 
+@@ -764,8 +764,8 @@ bool FeatureList::IsEnabled(const Feature& feature) {
+     EarlyFeatureAccessTracker::GetInstance()->AccessedFeature(
+         feature, g_feature_list_instance &&
+                      g_feature_list_instance->IsEarlyAccessInstance());
+-    return feature.default_state == FEATURE_ENABLED_BY_DEFAULT ||
+-           feature.default_state == FEATURE_DISABLED_FOR_COUNTRIES;
++    return GetCompileTimeFeatureState(feature) == FEATURE_ENABLED_BY_DEFAULT ||
++           GetCompileTimeFeatureState(feature) == FEATURE_DISABLED_FOR_COUNTRIES;
+   }
+   return g_feature_list_instance->IsFeatureEnabled(feature);
+ }
+@@ -776,7 +776,7 @@ bool FeatureList::IsValidFeatureOrFieldTrialName(std::string_view name) {
+ }
+ 
+ // static
+-std::optional<bool> FeatureList::GetStateIfOverridden(const Feature& feature) {
++std::optional<bool> FeatureList::GetStateIfOverridden_ChromiumImpl(const Feature& feature) {
+   if (!g_feature_list_instance ||
+       !g_feature_list_instance->AllowFeatureAccess(feature)) {
+     EarlyFeatureAccessTracker::GetInstance()->AccessedFeature(
+@@ -1094,7 +1094,7 @@ bool FeatureList::IsFeatureEnabled(const Feature& feature) const {
+     return overridden_state == OVERRIDE_ENABLE_FEATURE;
+   }
+ 
+-  if (IsCountrySpecificFeatureState(feature.default_state)) [[unlikely]] {
++  if (IsCountrySpecificFeatureState(GetCompileTimeFeatureState(feature))) [[unlikely]] {
+     const auto& restricted_feature =
+         static_cast<const FeatureWithCountryRestriction&>(feature);
+     switch (restricted_feature.default_state) {
+@@ -1109,7 +1109,7 @@ bool FeatureList::IsFeatureEnabled(const Feature& feature) const {
+     }
+   }
+ 
+-  return feature.default_state == FEATURE_ENABLED_BY_DEFAULT;
++  return GetCompileTimeFeatureState(feature) == FEATURE_ENABLED_BY_DEFAULT;
+ }
+ 
+ std::optional<bool> FeatureList::IsFeatureEnabledIfOverridden(

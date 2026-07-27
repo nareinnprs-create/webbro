@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
-index 48394ef7d6093b50a3c8906c2227c02ea7a6e5e8..e476a56c3bd35fd46131fe64aa3cfebd766a5179 100644
+index 3111d725e3f71dbb0efe9aa549c0e7720c5c849c..07f71fa9f7e676f3562eb43eb4de28ac8bd839b3 100644
 --- a/chrome/browser/prefs/browser_prefs.cc
 +++ b/chrome/browser/prefs/browser_prefs.cc
-@@ -1702,6 +1702,7 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
+@@ -1726,6 +1726,7 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
        false);
  
    // This is intentionally last.
@@ -10,7 +10,7 @@ index 48394ef7d6093b50a3c8906c2227c02ea7a6e5e8..e476a56c3bd35fd46131fe64aa3cfebd
    RegisterLocalStatePrefsForMigration(registry);
  }
  
-@@ -2225,6 +2226,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
+@@ -2255,6 +2256,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
  #endif  // BUILDFLAG(IS_ANDROID)
  
    registry->RegisterBooleanPref(prefs::kStaticStorageQuotaEnabled, false);
@@ -18,7 +18,7 @@ index 48394ef7d6093b50a3c8906c2227c02ea7a6e5e8..e476a56c3bd35fd46131fe64aa3cfebd
  }
  
  void RegisterUserProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
-@@ -2529,6 +2531,7 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
+@@ -2554,6 +2556,7 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
    profile_prefs->ClearPref(kObsoletePasswordsUseUPMLocalAndSeparateStores);
    profile_prefs->ClearPref(kObsoleteEmptyProfileStoreLoginDatabase);
    profile_prefs->ClearPref(kObsoleteUpmAutoExportCsvNeedsDeletion);
@@ -26,7 +26,7 @@ index 48394ef7d6093b50a3c8906c2227c02ea7a6e5e8..e476a56c3bd35fd46131fe64aa3cfebd
    base::DeleteFile(profile_path.Append(FILE_PATH_LITERAL("Login Data")));
    base::DeleteFile(
        profile_path.Append(FILE_PATH_LITERAL("Login Data For Account")));
-@@ -2536,6 +2539,7 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
+@@ -2561,6 +2564,7 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
        profile_path.Append(FILE_PATH_LITERAL("Login Data-journal")));
    base::DeleteFile(
        profile_path.Append(FILE_PATH_LITERAL("Login Data For Account-journal")));
