@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "base/memory/scoped_refptr.h"
+#include "build/build_config.h"
 #include "brave/browser/net/url_context.h"
 #include "content/public/browser/browser_thread.h"
 #include "net/base/completion_once_callback.h"
@@ -46,6 +47,10 @@ class BraveRequestHandler {
 
   void OnURLRequestDestroyed(T<brave::BraveRequestInfo> ctx);
   void RunCallbackForRequestIdentifier(uint64_t request_identifier, int rv);
+
+#if defined(UNIT_TEST)
+  void ClearCallbacksForTesting();
+#endif
 
  private:
   void SetupCallbacks();

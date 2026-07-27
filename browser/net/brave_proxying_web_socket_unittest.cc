@@ -120,7 +120,9 @@ class TestTrustedHeaderClient : public network::mojom::TrustedHeaderClient {
 class BraveProxyingWebSocketTest : public testing::Test {
  public:
   BraveProxyingWebSocketTest()
-      : request_handler_(), profile_(TestingProfile::Builder().Build()) {}
+      : request_handler_(), profile_(TestingProfile::Builder().Build()) {
+    request_handler_.ClearCallbacksForTesting();
+  }
 
  protected:
   std::unique_ptr<BraveProxyingWebSocket<std::shared_ptr>> CreateProxy(

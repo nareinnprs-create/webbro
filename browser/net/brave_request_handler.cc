@@ -212,6 +212,15 @@ void BraveRequestHandler<T>::OnURLRequestDestroyed(
   }
 }
 
+#if defined(UNIT_TEST)
+template <template <typename> class T>
+void BraveRequestHandler<T>::ClearCallbacksForTesting() {
+  before_url_request_callbacks_.clear();
+  before_start_transaction_callbacks_.clear();
+  headers_received_callbacks_.clear();
+}
+#endif
+
 template <template <typename> class T>
 void BraveRequestHandler<T>::RunCallbackForRequestIdentifier(
     uint64_t request_identifier,
