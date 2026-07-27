@@ -1,8 +1,8 @@
 diff --git a/components/permissions/permission_request_manager.cc b/components/permissions/permission_request_manager.cc
-index 46f2ec83796adc65a1ad2fb17b00cbe2b2194c8a..2ca3499eb76d6b23d6b0a456dcc1b13446e0577a 100644
+index a6a3ec4b8695f30e4101be4c8d0c578afd51433e..0b19e706d4ea9fcf0f8ba9a834c0c76dd2a11966 100644
 --- a/components/permissions/permission_request_manager.cc
 +++ b/components/permissions/permission_request_manager.cc
-@@ -589,6 +589,7 @@ void PermissionRequestManager::OnVisibilityChanged(
+@@ -597,6 +597,7 @@ void PermissionRequestManager::OnVisibilityChanged(
    }
    bool prior_tab_is_active_ = tab_is_active_;
    tab_is_active_ = visibility != content::Visibility::HIDDEN;
@@ -10,7 +10,7 @@ index 46f2ec83796adc65a1ad2fb17b00cbe2b2194c8a..2ca3499eb76d6b23d6b0a456dcc1b134
    if (prior_tab_is_active_ != tab_is_active_) {
      OnTabActiveChanged();
    }
-@@ -604,6 +605,7 @@ GURL PermissionRequestManager::GetRequestingOrigin() const {
+@@ -612,6 +613,7 @@ GURL PermissionRequestManager::GetRequestingOrigin() const {
    GURL origin = requests_.front()->requesting_origin();
    if (DCHECK_IS_ON()) {
      for (const auto& request : requests_) {
@@ -18,7 +18,7 @@ index 46f2ec83796adc65a1ad2fb17b00cbe2b2194c8a..2ca3499eb76d6b23d6b0a456dcc1b134
        DCHECK_EQ(origin, request->requesting_origin());
      }
    }
-@@ -983,7 +985,7 @@ void PermissionRequestManager::DequeueRequestIfNeeded() {
+@@ -979,7 +981,7 @@ void PermissionRequestManager::DequeueRequestIfNeeded() {
    // only after the camera request is resolved. This is caused by code in
    // PermissionBubbleMediaAccessHandler and UserMediaClient. We probably don't
    // need two permission queues, so resolve the duplication.
@@ -27,7 +27,7 @@ index 46f2ec83796adc65a1ad2fb17b00cbe2b2194c8a..2ca3499eb76d6b23d6b0a456dcc1b134
        IsRequestInProgress()) {
      return;
    }
-@@ -1115,7 +1117,7 @@ void PermissionRequestManager::ShowPrompt() {
+@@ -1111,7 +1113,7 @@ void PermissionRequestManager::ShowPrompt() {
      return;
    }
  
@@ -36,7 +36,7 @@ index 46f2ec83796adc65a1ad2fb17b00cbe2b2194c8a..2ca3499eb76d6b23d6b0a456dcc1b134
    DCHECK(current_request_ui_to_use_);
  
    if (!tab_is_active_) {
-@@ -1979,7 +1981,7 @@ void PermissionRequestManager::OnTabActiveChanged() {
+@@ -2024,7 +2026,7 @@ void PermissionRequestManager::OnTabActiveChanged() {
      return;
    }
  

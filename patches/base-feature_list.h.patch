@@ -1,8 +1,8 @@
 diff --git a/base/feature_list.h b/base/feature_list.h
-index f1bb27db59120c7842eee71c20f1e4b1e64fdacd..1747ca696904a9dedf2c711e4d7e73389b4aa1de 100644
+index b78d8a3cb2cab48e49d3e5cc5f258b6f98d44fac..72232dcc7613c9c6ea8850ab1ca4a3ff915f4070 100644
 --- a/base/feature_list.h
 +++ b/base/feature_list.h
-@@ -92,6 +92,11 @@ class BASE_EXPORT FeatureList {
+@@ -102,6 +102,11 @@ class BASE_EXPORT FeatureList {
    FeatureList& operator=(const FeatureList&) = delete;
    ~FeatureList();
  
