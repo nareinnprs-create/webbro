@@ -146,6 +146,50 @@ class BraveProxyingWebSocketTest : public testing::Test {
 };
 
 TEST_F(BraveProxyingWebSocketTest,
+       ReconstructsResponseHeadersWithoutTrustedHeaderClient) {
+  TestHandshakeClient downstream_handshake_client;
+
+  auto proxy = CreateProxy(base::BindLambdaForTesting(
+      [&](const GURL& url,
+          std::vector<network::mojom::HttpHeaderPtr> additional_headers,
+          mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
+              handshake_client,
+          mojo::PendingRemote<network::mojom::WebSocketAuthenticationHandler>
+              auth_handler,
+          mojo::PendingRemote<network::mojom::TrustedHeaderClient>
+              trusted_header_client) {
+        EXPECT_FALSE(trusted_header_client);
+        proxy_handshake_client_.Bind(std::move(handshake_client));
+
+        auto response = network::mojom::WebSocketHandshakeResponse::New();
+        response->url = url;
+        response->http_version = network::mojom::HttpVersion::New(1, 1);
+        response->status_code = 101;
+        response->status_text = "Switching Protocols";
+        response->headers.push_back(
+            network::mojom::HttpHeader::New("X-Test", "response-value"));
+        proxy_handshake_client_->OnConnectionEstablished(
+            mojo::NullRemote(), mojo::NullReceiver(), std::move(response), {},
+            {});
+      }));
+
+  auto proxy_factory = proxy->CreateWebSocketFactory();
+  std::move(proxy_factory)
+      .Run(GURL("wss://example.test/socket"),
+           /*additional_headers=*/{},
+           downstream_handshake_client.CreateRemote(), mojo::NullRemote(),
+           mojo::NullRemote());
+  downstream_handshake_client.RunUntilConnectionEstablished();
+
+  ASSERT_TRUE(downstream_handshake_client.response());
+  const auto& response = downstream_handshake_client.response();
+  EXPECT_EQ(101, response->status_code);
+  ASSERT_EQ(1u, response->headers.size());
+  EXPECT_EQ("X-Test", response->headers[0]->name);
+  EXPECT_EQ("response-value", response->headers[0]->value);
+}
+
+TEST_F(BraveProxyingWebSocketTest,
        DelaysConnectionEstablishedUntilResponseHeadersComplete) {
   TestTrustedHeaderClient downstream_header_client;
   TestHandshakeClient downstream_handshake_client;
