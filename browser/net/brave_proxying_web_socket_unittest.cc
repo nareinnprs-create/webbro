@@ -175,8 +175,11 @@ TEST_F(BraveProxyingWebSocketTest,
                 }));
       }));
 
-  proxy->Start(downstream_handshake_client.CreateRemote(),
-               downstream_header_client.CreateRemote());
+  auto proxy_factory = proxy->CreateWebSocketFactory();
+  std::move(proxy_factory)
+      .Run(GURL("wss://example.test/socket"),
+           /*additional_headers=*/{}, downstream_handshake_client.CreateRemote(),
+           mojo::NullRemote(), downstream_header_client.CreateRemote());
   headers_run_loop.Run();
 
   EXPECT_TRUE(downstream_header_client.headers_received());
