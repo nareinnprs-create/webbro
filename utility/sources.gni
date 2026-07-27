@@ -19,6 +19,10 @@ brave_utility_deps = [
   "//brave/components/brave_rewards/core/buildflags",
   "//brave/components/brave_wallet/common/buildflags",
   "//brave/components/tor/buildflags",
+
+  # Links the hook the chromium_src //services/passage_embeddings override
+  # forward-declares into the utility process, which hosts that service.
+  "//brave/services/passage_embeddings:chromium_impl",
   "//mojo/public/cpp/bindings",
 ]
 
