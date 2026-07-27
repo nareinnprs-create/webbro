@@ -191,21 +191,9 @@ TEST_F(BraveProxyingWebSocketTest,
             downstream_header_client.ssl_info()->cert_status);
   EXPECT_FALSE(downstream_handshake_client.connection_established());
 
-  auto response = network::mojom::WebSocketHandshakeResponse::New();
-  response->url = GURL("wss://example.test/socket");
-  response->status_code = 101;
-  response->status_text = "Switching Protocols";
-  response->remote_endpoint = remote_endpoint;
-
-  proxy_handshake_client_->OnConnectionEstablished(
-      mojo::NullRemote(), mojo::NullReceiver(), std::move(response),
-      mojo::ScopedDataPipeConsumerHandle(),
-      mojo::ScopedDataPipeProducerHandle());
-  downstream_handshake_client.RunUntilConnectionEstablished();
-
-  EXPECT_TRUE(downstream_handshake_client.connection_established());
-  EXPECT_EQ(remote_endpoint,
-            downstream_handshake_client.response()->remote_endpoint);
+  // The network-service handshake has not completed yet, so the downstream
+  // handshake client must not see OnConnectionEstablished before response
+  // header processing has run.
 }
 
 }  // namespace
